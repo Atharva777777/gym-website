@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0908">
+<title>Ferrum</title>
+<meta name="claude:search" content="A complete demo website for a premium gym, opening with a scroll-driven film that moves from the entrance to the training floor while large editorial lines rise in. Below it: membership plans with a monthly and yearly price toggle, a plan finder, a day-by-day class timetable, trainer cards, a before and after slider, a photo gallery, reviews, location and hours, FAQ, a join form and a staff payments demo. Dark, minimal and editorial with thin lines and a gold accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0908;--raise:#13110f;--ink:#f3eee6;--mute:rgba(243,238,230,.64);--line:rgba(243,238,230,.12);--line2:rgba(243,238,230,.26);--gold:#c8a96a;--serif:"Instrument Serif",Georgia,"Times New Roman",serif;--sans:"Inter Tight",system-ui,-apple-system,sans-serif;--ease:cubic-bezier(.2,.7,.1,1)}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{background:var(--bg);scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:300 16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+body.wait{overflow:hidden;height:100vh}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0}
+img{display:block;max-width:100%}
+:focus-visible{outline:1px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ───────── Loader ───────── */
+#ld{position:fixed;inset:0;z-index:60;background:var(--bg);display:grid;place-items:center;transition:opacity 1.4s cubic-bezier(.7,0,.2,1),visibility 1.4s}
+#ld.out{opacity:0;visibility:hidden}
+#ld div{width:min(220px,50vw);text-align:center}
+#ld b{display:block;font:400 34px/1 var(--serif);letter-spacing:-.01em;margin-bottom:22px}
+#ld i{display:block;height:1px;background:rgba(243,238,230,.14);overflow:hidden}
+#ld i::after{content:"";display:block;height:100%;background:var(--ink);transform:scaleX(var(--p,0));transform-origin:left;transition:transform .25s ease-out}
+
+/* ───────── Top bar ───────── */
+#bar-top{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;align-items:center;gap:12px;padding:12px clamp(16px,4vw,56px);transition:background .5s,border-color .5s;border-bottom:1px solid transparent}
+#bar-top.solid{background:rgba(10,9,8,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-color:var(--line)}
+#bar-top .wm{font:400 26px/44px var(--serif);letter-spacing:-.01em;margin-right:auto;opacity:var(--wm,0);transition:opacity .6s}
+#bar-top.solid .wm{opacity:1}
+.join-s{min-height:40px;padding:0 18px;border-radius:999px;background:var(--gold);color:#16120b;font-weight:500;font-size:15px;display:inline-flex;align-items:center}
+.menu-b{min-width:44px;min-height:44px;display:inline-flex;align-items:center;gap:10px;font-size:15px;font-weight:400}
+.menu-b i{display:grid;gap:5px;width:20px}
+.menu-b i::before,.menu-b i::after{content:"";height:1px;background:currentColor}
+
+/* Menu overlay */
+#menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:var(--bg);color:var(--ink)}
+#menu[open]{display:flex;flex-direction:column;animation:fade .5s var(--ease)}
+#menu header{display:flex;justify-content:space-between;align-items:center;padding:12px clamp(16px,4vw,56px)}
+#menu header b{font:400 26px/44px var(--serif)}
+#menu ul{list-style:none;padding:8px clamp(20px,5vw,72px) 40px;margin:auto 0;display:grid}
+#menu li a{display:block;font:400 clamp(36px,9vw,72px)/1.15 var(--serif);padding:2px 0;border-bottom:1px solid var(--line)}
+#menu li a:hover{font-style:italic}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* WhatsApp bubble */
+#wa{position:fixed;right:clamp(16px,3vw,32px);bottom:calc(clamp(16px,3vw,32px) + env(safe-area-inset-bottom,0px));z-index:25;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:rgba(28,24,19,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(200,169,106,.7);color:var(--gold);transition:transform .5s var(--ease),opacity .5s;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.55)}
+#wa.away{opacity:0;transform:translateY(16px);pointer-events:none}
+#wa:hover{transform:translateY(-2px)}
+body.wait #wa{opacity:0}
+#wa svg{width:26px;height:26px}
+
+/* ───────── Film (scroll-through video) ───────── */
+#film{position:relative;height:900vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;contain:strict}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shade{position:absolute;inset:0;pointer-events:none;background:
+ radial-gradient(120% 90% at 50% 45%,transparent 40%,rgba(5,4,3,.72) 100%),
+ linear-gradient(to bottom,rgba(5,4,3,.55),transparent 22%,transparent 58%,rgba(5,4,3,.78));}
+#grain{position:absolute;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;background-image:var(--noise);animation:gr 1s steps(6) infinite}
+#grain.rest{animation-play-state:paused}
+:root{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-8%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-4%,9%)}80%{transform:translate(7%,2%)}100%{transform:translate(0,0)}}
+
+/* Film scenes */
+.sc{position:absolute;inset:0;padding:clamp(24px,5vw,72px);padding-bottom:max(clamp(24px,5vw,72px),calc(env(safe-area-inset-bottom,0px) + 24px));display:flex;flex-direction:column;pointer-events:none;will-change:opacity,transform}
+.sc h1,.sc h2{font:400 clamp(52px,9.4vw,168px)/.92 var(--serif);letter-spacing:-.025em;text-wrap:balance}
+.sc em{font-style:italic}
+.l{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.l>span{display:inline-block;will-change:transform}
+.sc p{font-size:clamp(15px,1.15vw,18px);color:var(--mute);max-width:30ch;margin-top:clamp(18px,2.2vw,32px)}
+.sc p .l>span{transform:translateY(105%)}
+#s0{justify-content:flex-end}
+#s0 h1{line-height:.8;letter-spacing:-.045em;margin-left:-.04em}
+#s0 .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-top:clamp(14px,2vw,28px)}
+#s0 .row p{margin:0}
+#s1{justify-content:flex-end}
+#s2{justify-content:center;align-items:flex-end;text-align:right}
+#s2 p{margin-left:auto}
+#s3{justify-content:center;align-items:center;text-align:center}
+#s3 h2{font-size:clamp(60px,12vw,220px)}
+#s4{justify-content:flex-end}
+.hint{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);pointer-events:none}
+.hint i{display:block;width:1px;height:44px;background:linear-gradient(var(--ink),transparent);transform-origin:top;animation:dr 2.2s cubic-bezier(.7,0,.2,1) infinite}
+@keyframes dr{0%{transform:scaleY(0)}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+#prog{position:absolute;left:0;bottom:0;height:1px;width:100%;background:var(--ink);opacity:.5;transform:scaleX(0);transform-origin:left}
+
+/* ───────── Shared section style ───────── */
+.after{background:var(--bg) var(--noise);background-size:180px;background-blend-mode:soft-light}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(20px,5vw,56px)}
+.blk{padding-block:clamp(88px,12vw,168px);border-top:1px solid var(--line)}
+.t{font:400 clamp(44px,8vw,104px)/.95 var(--serif);letter-spacing:-.025em;text-wrap:balance}
+.t em{font-style:italic;color:var(--mute)}
+.lead{color:var(--mute);font-size:17px;max-width:40ch;margin-top:18px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(36px,5vw,64px)}
+.btn{min-height:48px;padding:0 24px;border-radius:999px;border:1px solid var(--line2);display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:400;font-size:15px;transition:background .4s,color .4s,border-color .4s}
+.btn:hover{border-color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#16120b;font-weight:500}
+.btn.gold:hover{background:#d6ba80}
+.tag{display:inline-block;font-size:13px;line-height:1;padding:7px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--mute)}
+.tag.g{border-color:rgba(200,169,106,.5);color:var(--gold)}
+.note{font-size:14px;color:var(--mute)}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line2);border-radius:999px;padding:3px;position:relative}
+.seg button{min-height:42px;padding:0 20px;border-radius:999px;font-size:15px;color:var(--mute);transition:color .3s,background .3s}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;padding-bottom:4px;margin-inline:calc(-1 * clamp(20px,5vw,56px));padding-inline:clamp(20px,5vw,56px);scroll-padding-inline:clamp(20px,5vw,56px)}
+.rail::-webkit-scrollbar{display:none}
+.rail>*{scroll-snap-align:start;flex:none}
+.arrows{display:flex;gap:8px}
+.arrows button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line2);display:grid;place-items:center;transition:border-color .3s}
+.arrows button:hover{border-color:var(--ink)}
+.rv{opacity:0;transform:translateY(24px);transition:opacity 1.1s var(--ease),transform 1.1s var(--ease)}
+.rv.in{opacity:1;transform:none}
+
+/* Closing film screen */
+#end{padding:clamp(96px,16vw,220px) clamp(24px,5vw,72px) clamp(88px,12vw,168px)}
+#end h2{font:400 clamp(52px,9.4vw,168px)/.92 var(--serif);letter-spacing:-.025em;max-width:11ch}
+#end h2 em{font-style:italic;color:var(--mute)}
+#end .go{display:inline-flex;align-items:center;gap:18px;margin-top:clamp(40px,5vw,72px);font-size:17px;font-weight:400;min-height:44px}
+#end .go span{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;border:1px solid rgba(243,238,230,.3);transition:background .5s,color .5s,border-color .5s}
+#end .go:hover span,#end .go:focus-visible span{background:var(--gold);color:#16120b;border-color:var(--gold)}
+
+/* ───────── Plans ───────── */
+.plans{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.plan{border:1px solid var(--line);border-radius:4px;padding:28px 24px;display:flex;flex-direction:column;gap:18px;background:var(--raise)}
+.plan.pop{border-color:rgba(200,169,106,.55)}
+.plan .top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:28px}
+.plan h3{font:400 34px/1 var(--serif)}
+.price{font:400 clamp(52px,12vw,72px)/.9 var(--serif);letter-spacing:-.02em}
+.price small{font:300 15px var(--sans);color:var(--mute);letter-spacing:0;margin-left:6px}
+.plan ul{list-style:none;padding:0;border-top:1px solid var(--line)}
+.plan li{padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+.plan .btn{margin-top:auto}
+.save{color:var(--gold);font-size:14px;margin-top:4px}
+.save.base{color:var(--mute)}
+
+/* Plan finder */
+#finder{margin-top:clamp(40px,6vw,72px);border:1px solid var(--line);border-radius:4px;padding:clamp(24px,4vw,48px)}
+#finder h3{font:400 clamp(32px,5vw,52px)/1 var(--serif)}
+#finder fieldset{border:0;padding:0;margin-top:26px}
+#finder legend{font-size:15px;color:var(--mute);margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line2);font-size:15px;transition:background .3s,color .3s,border-color .3s}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#rec{margin-top:28px;padding-top:24px;border-top:1px solid var(--line);display:none}
+#rec.on{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;animation:fade .6s var(--ease)}
+#rec p{font-size:17px;max-width:46ch}
+#rec b{font:400 30px/1.1 var(--serif);display:block;color:var(--gold)}
+
+/* ───────── Timetable ───────── */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:24px}
+.days button{min-height:52px;border-radius:4px;border:1px solid var(--line);font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:background .3s,color .3s,border-color .3s}
+.days button small{font-size:11px;color:var(--gold);line-height:1}
+.days button[aria-selected=true] small{color:#8a6d36}
+.days button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.slots{list-style:none;padding:0;border-top:1px solid var(--line)}
+.slot{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 16px;padding:18px 0;border-bottom:1px solid var(--line);animation:fade .5s var(--ease) both}
+.slot time{font:400 24px/1.1 var(--serif)}
+.slot h3{font-size:17px;font-weight:400}
+.slot .who{font-size:14px;color:var(--mute)}
+.spots{grid-column:2;display:flex;align-items:center;gap:12px;font-size:14px;margin-top:6px}
+.spots i{flex:0 0 96px;height:2px;background:var(--line);position:relative;overflow:hidden}
+.spots i::after{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:left;transform:scaleX(var(--f))}
+.spots.low{color:var(--gold)}.spots.low i::after{background:var(--gold)}
+.spots.full{color:var(--mute)}
+
+/* ───────── Trainers ───────── */
+.coach{width:min(78vw,320px)}
+.ph{aspect-ratio:4/5;border-radius:4px;border:1px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden;background:radial-gradient(90% 70% at 50% 30%,#2a241c,#0f0d0b 75%)}
+.ph::after{content:"";position:absolute;inset:0;background:var(--noise);opacity:.08;mix-blend-mode:overlay}
+.ph b{font:400 96px/1 var(--serif);color:rgba(243,238,230,.85)}
+.ph span{position:absolute;left:12px;bottom:12px;font-size:13px;color:var(--mute)}
+.coach h3{font:400 30px/1.1 var(--serif);margin-top:16px}
+.coach p{font-size:15px;color:var(--mute)}
+.coach .yrs{color:var(--gold)}
+
+/* ───────── Transformations ───────── */
+.ba{position:relative;aspect-ratio:4/5;border-radius:4px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:ew-resize;border:1px solid var(--line);max-width:620px}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--pos,22% 50%);pointer-events:none}
+.ba .b4{filter:grayscale(1) brightness(.62) contrast(.92)}
+.ba .af{clip-path:inset(0 0 0 var(--x,50%))}
+.ba .line{position:absolute;top:0;bottom:0;left:var(--x,50%);width:1px;background:var(--ink);pointer-events:none}
+.ba .line::after{content:"";position:absolute;top:50%;left:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:1px solid var(--ink);background:rgba(10,9,8,.5) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f3eee6' stroke-width='1.2'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center/22px no-repeat}
+.ba .lb{position:absolute;bottom:14px;font-size:14px;padding:6px 10px;background:rgba(10,9,8,.6);border-radius:999px;pointer-events:none}
+.ba .lb.l1{left:14px}.ba .lb.l2{right:14px}
+.ba .tag{position:absolute;top:14px;left:14px;background:rgba(10,9,8,.6)}
+.ba input{position:absolute;inset:auto 0 0 0;opacity:0;pointer-events:none}
+.ba:has(input:focus-visible){outline:1px solid var(--gold);outline-offset:3px}
+.tf{display:grid;gap:32px;align-items:center}
+.tf dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);margin-top:28px}
+.tf dl div{padding:18px 0}
+.tf dt{font-size:14px;color:var(--mute)}
+.tf dd{font:400 40px/1 var(--serif);margin-top:6px}
+
+/* ───────── Gallery ───────── */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.grid button{position:relative;overflow:hidden;border-radius:3px;aspect-ratio:1;background:var(--raise)}
+.grid button:first-child{grid-column:span 2;aspect-ratio:16/10}
+.grid img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease),opacity .8s;opacity:0}
+.grid img.ok{opacity:1}
+.grid button:hover img{transform:scale(1.04)}
+#viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:0;background:#050404;color:var(--ink)}
+#viewer[open]{display:flex;flex-direction:column;animation:fade .4s var(--ease)}
+#viewer header{display:flex;justify-content:space-between;align-items:center;padding:8px clamp(12px,3vw,32px);font-size:15px}
+#vtrack{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#vtrack::-webkit-scrollbar{display:none}
+#vtrack figure{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 clamp(0px,4vw,80px);gap:14px}
+#vtrack img{max-height:76vh;width:auto;max-width:100%;object-fit:contain}
+#vtrack figcaption{font-size:14px;color:var(--mute)}
+#viewer .arrows{position:absolute;bottom:calc(20px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%)}
+.x{min-width:44px;min-height:44px;display:grid;place-items:center;font-size:15px}
+
+/* ───────── Reviews ───────── */
+.rate{display:grid;gap:28px;margin-bottom:40px}
+.score{display:flex;align-items:flex-end;gap:18px}
+.score b{font:400 clamp(88px,18vw,140px)/.8 var(--serif);letter-spacing:-.03em}
+.stars{color:var(--gold);letter-spacing:3px;font-size:18px}
+.dist{display:grid;gap:8px;max-width:420px}
+.dist div{display:grid;grid-template-columns:16px minmax(0,1fr) 40px;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.dist i{height:2px;background:var(--line);position:relative}
+.dist i::after{content:"";position:absolute;inset:0;width:var(--w);background:var(--ink)}
+.rev{width:min(84vw,400px);border:1px solid var(--line);border-radius:4px;padding:26px 24px;display:flex;flex-direction:column;gap:18px;background:var(--raise)}
+.rev q{font:400 24px/1.25 var(--serif);quotes:none}
+.rev footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;font-size:14px;color:var(--mute)}
+.rev footer b{color:var(--ink);font-weight:400}
+
+/* ───────── Location ───────── */
+.loc{display:grid;gap:32px}
+.loc img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:4px;border:1px solid var(--line)}
+.loc address{font-style:normal;font-size:19px;line-height:1.45;margin-bottom:20px}
+.open{display:inline-flex;align-items:center;gap:8px;font-size:15px;margin-bottom:22px}
+.open::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mute)}
+.open.yes{color:var(--gold)}.open.yes::before{background:var(--gold)}
+.hours{width:100%;border-collapse:collapse;font-size:15px;margin-bottom:28px}
+.hours td{padding:10px 0;border-bottom:1px solid var(--line)}
+.hours td:last-child{text-align:right;color:var(--mute)}
+.hours tr.today td{color:var(--ink);font-weight:400}
+.hours tr.today td:first-child::after{content:" (today)";color:var(--gold)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ───────── FAQ ───────── */
+.faq{border-top:1px solid var(--line);max-width:860px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;min-height:64px;padding:14px 0;cursor:pointer;font:400 clamp(22px,3.4vw,30px)/1.2 var(--serif)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:14px;height:14px;background:linear-gradient(var(--gold),var(--gold)) center/100% 1px no-repeat,linear-gradient(var(--gold),var(--gold)) center/1px 100% no-repeat;transition:transform .4s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq p{color:var(--mute);padding:0 0 22px;max-width:60ch;animation:fade .5s var(--ease)}
+
+/* ───────── Join form ───────── */
+.jn{display:grid;gap:40px}
+form{display:grid;gap:18px}
+.f label{display:block;font-size:14px;color:var(--mute);margin-bottom:8px}
+.f input,.f select{width:100%;min-height:52px;padding:0 16px;font-size:16px;background:var(--raise);border:1px solid var(--line2);border-radius:4px;appearance:none;-webkit-appearance:none;transition:border-color .3s}
+.f select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c8a96a' stroke-width='1.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:18px;padding-right:44px}
+.f input:focus,.f select:focus{outline:none;border-color:var(--gold)}
+.f [aria-invalid=true]{border-color:#d98a6a}
+.f .err{font-size:14px;color:#e0a084;margin-top:6px;min-height:0}
+.f .err:empty{display:none}
+.two{display:grid;gap:18px}
+form .btn{width:100%;min-height:56px;font-size:16px;margin-top:6px}
+#done{border:1px solid rgba(200,169,106,.5);border-radius:4px;padding:clamp(24px,4vw,40px);display:none;gap:16px}
+#done.on{display:grid;animation:fade .6s var(--ease)}
+#done h3{font:400 clamp(34px,5vw,48px)/1.05 var(--serif)}
+.demo{font-size:14px;border-left:1px solid var(--gold);padding:4px 0 4px 14px;color:var(--mute)}
+
+/* ───────── Staff demo ───────── */
+#staff .shell{border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:var(--raise)}
+#staff .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#staff .bar b{font:400 24px/1 var(--serif)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kpis div{padding:16px 18px}
+.kpis div+div{border-left:1px solid var(--line)}
+.kpis dt{font-size:14px;color:var(--mute)}
+.kpis dd{font:400 34px/1.1 var(--serif)}
+.kpis div:first-child dd{color:var(--gold)}
+.pay{list-style:none;padding:0}
+.pay li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 14px;padding:16px 18px;border-bottom:1px solid var(--line);align-items:center}
+.slip{grid-row:span 2;width:56px;height:72px;border-radius:3px;background:#efe9df;color:#2b241a;font-size:9px;line-height:1.25;padding:6px 5px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.slip b{font:500 11px var(--sans)}
+.slip img{width:100%;height:100%;object-fit:cover;margin:-6px -5px;width:calc(100% + 10px);height:calc(100% + 12px);max-width:none}
+.pay .who{font-size:16px;font-weight:400}
+.pay .meta{font-size:14px;color:var(--mute)}
+.pay .row{grid-column:2;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.st{font-size:13px;padding:6px 10px;border-radius:999px;border:1px solid rgba(200,169,106,.5);color:var(--gold)}
+.st.paid{border-color:var(--line2);color:var(--ink)}
+.mark{min-height:44px;padding:0 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500}
+.upl{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);display:inline-flex;align-items:center;font-size:14px;cursor:pointer}
+.upl:focus-within{outline:1px solid var(--gold);outline-offset:3px}
+
+/* ───────── Footer ───────── */
+.foot{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0 calc(40px + env(safe-area-inset-bottom,0px))}
+.foot .big{font:400 clamp(64px,16vw,200px)/.85 var(--serif);letter-spacing:-.04em}
+.foot nav{display:flex;flex-wrap:wrap;gap:4px 24px;margin:36px 0}
+.foot nav a{min-height:44px;display:inline-flex;align-items:center;font-size:15px;color:var(--mute)}
+.foot nav a:hover{color:var(--ink)}
+.foot .base{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:22px;border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
+.foot .base a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:4px;display:inline-block;padding-block:13px}
+.foot .base{align-items:center}
+
+/* ───────── Larger screens ───────── */
+@media (min-width:640px){
+ .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .rate{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:56px}
+}
+@media (min-width:900px){
+ #bar-top{padding-block:16px}
+ .plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .grid button:first-child{grid-row:span 2;aspect-ratio:auto}
+ .tf{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:72px}
+ .loc{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:72px;align-items:start}
+ .jn{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:80px}
+ .pay li{grid-template-columns:56px minmax(0,1fr) auto;grid-template-rows:auto auto}
+ .pay .row{grid-column:3;grid-row:1 / span 2}
+ .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #quiz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation:none!important;transition:none!important}
+ .rv{opacity:1;transform:none}
+ html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body class="wait">
+
+<div id="ld"><div><b data-c="name">Ferrum</b><i></i></div></div>
+
+<!-- ───────── Top bar ───────── -->
+<header id="bar-top">
+ <a class="wm" href="#top" data-c="name">Ferrum</a>
+ <a class="join-s" href="#join">Join</a>
+ <button class="menu-b" id="menuOpen" aria-haspopup="dialog" aria-controls="menu">Menu <i aria-hidden="true"></i></button>
+</header>
+
+<dialog id="menu" aria-label="Site menu">
+ <header><b data-c="name">Ferrum</b><button class="x" id="menuClose">Close</button></header>
+ <ul id="menuList"></ul>
+</dialog>
+
+<a id="wa" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.3-4A8 8 0 1 1 8.2 19L4 20z"/><path d="M9.2 8.6c.3-.4.7-.4.9 0l.6 1.3c.1.3 0 .5-.2.7l-.4.4c.5 1.1 1.4 2 2.5 2.5l.4-.4c.2-.2.5-.3.7-.2l1.3.6c.4.2.4.6 0 .9-.6.6-1.4.8-2.2.5-1.9-.7-3.3-2.1-4-4-.3-.8-.1-1.6.4-2.3z"/></svg>
+</a>
+
+<main id="top">
+
+<!-- ───────── Film: scroll-through video ───────── -->
+<section id="film" aria-label="Introduction">
+ <div id="stage">
+  <canvas id="cv" role="img" aria-label="A film moving from the entrance of the gym, through the lobby, onto the training floor"></canvas>
+  <div id="shade"></div>
+  <div id="grain"></div>
+
+  <div class="sc" id="s0">
+   <h1><span class="l"><span data-c="name">Ferrum</span></span></h1>
+   <div class="row"><p><span class="l"><span data-c="tagline">A private house for training.</span></span></p></div>
+  </div>
+  <div class="sc" id="s1">
+   <h2><span class="l"><span>Leave the noise</span></span><span class="l"><span><em>outside.</em></span></span></h2>
+  </div>
+  <div class="sc" id="s2">
+   <h2><span class="l"><span>Stillness,</span></span><span class="l"><span><em>then strength.</em></span></span></h2>
+  </div>
+  <div class="sc" id="s3">
+   <h2><span class="l"><span>Built for</span></span><span class="l"><span><em>the work.</em></span></span></h2>
+  </div>
+  <div class="sc" id="s4">
+   <h2><span class="l"><span>Earn</span></span><span class="l"><span><em>every rep.</em></span></span></h2>
+   <p><span class="l"><span>Coaching, recovery and space to think.</span></span></p>
+  </div>
+
+  <div class="hint" id="hint"><i></i></div>
+  <div id="prog"></div>
+ </div>
+</section>
+
+<div class="after">
+
+<!-- ───────── Closing film screen ───────── -->
+<section id="end">
+ <h2 class="rv">Membership is <em>limited.</em></h2>
+ <a class="go rv" href="#join"><span aria-hidden="true">→</span>Request a visit</a>
+</section>
+
+<!-- ───────── Fees and plans ───────── -->
+<section class="blk" id="plans">
+ <div class="wrap">
+  <div class="head">
+   <div><h2 class="t rv">Fees and <em>plans.</em></h2><p class="lead rv">Every plan includes the full floor, lockers and a first session with a coach.</p></div>
+   <div class="seg rv" role="group" aria-label="Show prices">
+    <button type="button" data-view="1" aria-pressed="true">Monthly</button>
+    <button type="button" data-view="3" aria-pressed="false">Quarterly</button>
+    <button type="button" data-view="12" aria-pressed="false">Yearly</button>
+   </div>
+  </div>
+  <div class="plans" id="planList"></div>
+
+  <!-- Find my plan -->
+  <div id="finder" class="rv">
+   <h3>Not sure? <em>Find your plan.</em></h3>
+   <div id="quiz"></div>
+   <div id="rec" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
+<!-- ───────── Batch timetable ───────── -->
+<section class="blk" id="timetable">
+ <div class="wrap">
+  <div class="head"><div><h2 class="t rv">The <em>week.</em></h2><p class="lead rv">Tap a day to see its batches. Spots shown are samples.</p></div></div>
+  <div class="days" role="tablist" aria-label="Day" id="days"></div>
+  <ul class="slots" id="slots" aria-live="polite"></ul>
+ </div>
+</section>
+
+<!-- ───────── Trainers ───────── -->
+<section class="blk" id="trainers">
+ <div class="wrap">
+  <div class="head">
+   <div><h2 class="t rv">The <em>coaches.</em></h2><p class="lead rv">Swipe to meet the team.</p></div>
+   <div class="arrows" data-for="coachRail"><button type="button" aria-label="Previous coach">←</button><button type="button" aria-label="Next coach">→</button></div>
+  </div>
+  <div class="rail" id="coachRail"></div>
+ </div>
+</section>
+
+<!-- ───────── Transformations ───────── -->
+<section class="blk" id="results">
+ <div class="wrap tf">
+  <div class="ba" id="ba" style="--x:50%">
+   <img class="b4" data-src="" alt="Sample before photo" loading="lazy">
+   <img class="af" data-src="" alt="Sample after photo" loading="lazy">
+   <span class="tag">Sample</span>
+   <span class="lb l1">Before</span><span class="lb l2">After</span>
+   <div class="line"></div>
+   <label class="vh" for="baRange">Compare before and after</label>
+   <input id="baRange" type="range" min="0" max="100" value="50">
+  </div>
+  <div>
+   <h2 class="t rv">Twelve <em>weeks.</em></h2>
+   <p class="lead rv">Drag to compare. Sample images only: the real site shows members' own photos, shared with their consent.</p>
+   <dl id="tfStats" class="rv"></dl>
+  </div>
+ </div>
+</section>
+
+<!-- ───────── Gallery ───────── -->
+<section class="blk" id="gallery">
+ <div class="wrap">
+  <div class="head"><div><h2 class="t rv">Inside.</h2><p class="lead rv">Tap any photo to view it full screen.</p></div></div>
+  <div class="grid" id="grid"></div>
+ </div>
+</section>
+
+<dialog id="viewer" aria-label="Photo viewer">
+ <header><span id="vcount">1 / 8</span><button class="x" id="vclose">Close</button></header>
+ <div id="vtrack"></div>
+ <div class="arrows"><button type="button" id="vprev" aria-label="Previous photo">←</button><button type="button" id="vnext" aria-label="Next photo">→</button></div>
+</dialog>
+
+<!-- ───────── Reviews ───────── -->
+<section class="blk" id="reviews">
+ <div class="wrap">
+  <div class="head"><div><h2 class="t rv">In their <em>words.</em></h2><p class="lead rv">Sample reviews. The real site pulls the gym's own Google reviews.</p></div></div>
+  <div class="rate rv" id="rate"></div>
+  <div class="head" style="margin-bottom:20px">
+   <span class="tag">Sample reviews</span>
+   <div class="arrows" data-for="revRail"><button type="button" aria-label="Previous review">←</button><button type="button" aria-label="Next review">→</button></div>
+  </div>
+  <div class="rail" id="revRail"></div>
+ </div>
+</section>
+
+<!-- ───────── Location ───────── -->
+<section class="blk" id="visit">
+ <div class="wrap loc">
+  <img data-src="f/000.webp" alt="The gym entrance at dusk" loading="lazy" id="locImg">
+  <div>
+   <h2 class="t rv" style="margin-bottom:28px">Find <em>us.</em></h2>
+   <address id="addr"></address>
+   <p class="open" id="openNow"></p>
+   <table class="hours"><tbody id="hours"></tbody></table>
+   <div class="acts">
+    <a class="btn gold" id="dir" target="_blank" rel="noopener">Get directions</a>
+    <a class="btn" id="call"></a>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ───────── FAQ ───────── -->
+<section class="blk" id="faq">
+ <div class="wrap">
+  <div class="head"><h2 class="t rv">Questions.</h2></div>
+  <div class="faq" id="faqList"></div>
+ </div>
+</section>
+
+<!-- ───────── Join form ───────── -->
+<section class="blk" id="join">
+ <div class="wrap jn">
+  <div>
+   <h2 class="t rv">Start <em>this week.</em></h2>
+   <p class="lead rv" id="joinLead"></p>
+  </div>
+  <div>
+   <form id="form" novalidate>
+    <div class="f"><label for="fName">Full name</label><input id="fName" name="name" autocomplete="name"><p class="err" id="eName"></p></div>
+    <div class="f"><label for="fPhone">Phone number</label><input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="98765 43210"><p class="err" id="ePhone"></p></div>
+    <div class="two">
+     <div class="f"><label for="fPlan">Plan</label><select id="fPlan" name="plan"></select><p class="err" id="ePlan"></p></div>
+     <div class="f"><label for="fGoal">Your goal</label><select id="fGoal" name="goal"></select><p class="err" id="eGoal"></p></div>
+    </div>
+    <div class="f"><label for="fBatch">Preferred batch</label><select id="fBatch" name="batch"></select><p class="err" id="eBatch"></p></div>
+    <button class="btn gold" type="submit">Request my free trial</button>
+   </form>
+   <div id="done" role="status" tabindex="-1">
+    <h3 id="doneTitle"></h3>
+    <p id="doneText"></p>
+    <p class="demo">Demo: in the real site this goes to the gym's WhatsApp and member list.</p>
+    <div class="acts"><a class="btn" id="doneWa" target="_blank" rel="noopener">Also send on WhatsApp</a><button class="btn" type="button" id="again">Send another</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ───────── Staff view (demo) ───────── -->
+<section class="blk" id="staff">
+ <div class="wrap">
+  <div class="head">
+   <div><h2 class="t rv">Demo: <em>staff view.</em></h2><p class="lead rv">What the owner sees. Members upload a payment slip, the desk marks it received. Sample data only; nothing is saved.</p></div>
+  </div>
+  <div class="shell rv">
+   <div class="bar"><b>Payments</b><label class="upl">Upload a slip<input type="file" accept="image/*" id="slipIn" class="vh"></label></div>
+   <dl class="kpis" id="kpis"></dl>
+   <ul class="pay" id="pay"></ul>
+  </div>
+ </div>
+</section>
+
+<!-- ───────── Footer ───────── -->
+<footer class="foot">
+ <div class="wrap">
+  <p class="big" data-c="name">Ferrum</p>
+  <nav aria-label="Footer" id="footNav"></nav>
+  <div class="base">
+   <span>© <span id="yr"></span> <span data-c="name">Ferrum</span>. Demo site with sample content.</span>
+   <span>Built by <a href="https://bloomstudio.work" target="_blank" rel="noopener">Bloom Studio, Pune</a></span>
+  </div>
+ </div>
+</footer>
+
+</div>
+</main>
+
+<script>
+{
+/* ═════════ CONFIG: edit this one object to rebrand the demo for each gym ═════════ */
+const config={
+ name:'Ferrum',
+ tagline:'A private house for training.',
+ phone:'+91 98765 43210',            // shown and dialled
+ whatsapp:'919876543210',             // country code + number, digits only
+ waMessage:'Hi, I would like to know more about membership at Ferrum.',
+ address:['Plot 12, Riverside Lane','Baner, Pune 411045'],
+ mapsQuery:'Baner, Pune',             // what Google Maps searches for directions
+ trialDays:3,
+ currency:'₹',
+ // Opening hours, Monday first. null = closed. 24h "HH:MM".
+ hours:[['05:00','23:00'],['05:00','23:00'],['05:00','23:00'],['05:00','23:00'],['05:00','23:00'],['05:00','22:00'],['07:00','13:00']],
+ plans:[
+  {id:'monthly',name:'Monthly',months:1,price:2499,perks:['Full floor access','Locker and shower','One coach check-in']},
+  {id:'quarterly',name:'Quarterly',months:3,price:6499,popular:true,perks:['Everything in Monthly','Body composition scan','Two coach sessions a month','Freeze up to 15 days']},
+  {id:'yearly',name:'Yearly',months:12,price:19999,perks:['Everything in Quarterly','Personal training plan','Recovery room access','Freeze up to 60 days']}
+ ],
+ goals:['Lose weight','Build muscle','Get fitter','Sport performance'],
+ batches:['Early morning, 5 to 8 am','Morning, 8 to 11 am',"Women's batch, 11 am to 1 pm",'Evening, 5 to 8 pm','Late evening, 8 to 11 pm'],
+ trainers:[
+  {name:'Arjun Mehta',focus:'Strength and conditioning',years:9},
+  {name:'Kavya Rao',focus:"Women's strength, HIIT",years:6},
+  {name:'Rohan Desai',focus:'Powerlifting',years:11},
+  {name:'Neha Kulkarni',focus:'Mobility and rehab',years:7},
+  {name:'Vikram Singh',focus:'Boxing fitness',years:8}
+ ],
+ // Weekly classes. days: any of Mon Tue Wed Thu Fri Sat Sun. booked = sample spots taken.
+ classes:[
+  {time:'06:00',name:'Strength foundations',trainer:'Arjun Mehta',days:'Mon Wed Fri',cap:16,booked:12},
+  {time:'06:30',name:'HIIT circuit',trainer:'Kavya Rao',days:'Tue Thu Sat',cap:20,booked:18},
+  {time:'07:30',name:'Mobility and core',trainer:'Neha Kulkarni',days:'Mon Tue Wed Thu Fri Sat',cap:12,booked:5},
+  {time:'08:00',name:'Open floor with coach',trainer:'Arjun Mehta',days:'Sun',cap:24,booked:9},
+  {time:'11:00',name:"Women's batch",trainer:'Kavya Rao',days:'Mon Tue Wed Thu Fri',cap:14,booked:11},
+  {time:'18:00',name:'Powerlifting',trainer:'Rohan Desai',days:'Mon Wed Fri',cap:10,booked:10},
+  {time:'18:30',name:'Conditioning',trainer:'Arjun Mehta',days:'Tue Thu Sat',cap:18,booked:11},
+  {time:'19:30',name:'Boxing fitness',trainer:'Vikram Singh',days:'Mon Wed Sat',cap:16,booked:14},
+  {time:'20:30',name:'Late strength',trainer:'Rohan Desai',days:'Tue Thu',cap:12,booked:6}
+ ],
+ transformation:{image:'f/160.webp',focus:'18% 50%',stats:[['Weeks','12'],['Sessions','46'],['Body fat','-6%']]},
+ gallery:[['f/000.webp','Entrance at dusk'],['f/045.webp','Front doors'],['f/062.webp','Reception'],['f/080.webp','Main floor'],['f/095.webp','Cardio deck'],['f/110.webp','Free weights'],['f/135.webp','Strength floor'],['f/160.webp','Sled track']],
+ rating:{avg:4.8,count:212,split:[86,9,3,1,1]},  // split = % for 5,4,3,2,1 stars
+ reviews:[
+  {name:'Priya S.',stars:5,when:'2 weeks ago',text:'Calm, spotless and never crowded in the morning batch. The coaches actually remember your numbers.'},
+  {name:'Aditya K.',stars:5,when:'1 month ago',text:'Joined for powerlifting and stayed for the people. Best equipment in the area.'},
+  {name:'Sneha P.',stars:5,when:'1 month ago',text:"The women's batch is the reason I finally stuck with it. Supportive and serious."},
+  {name:'Rahul M.',stars:4,when:'2 months ago',text:'Premium feel without the attitude. Parking gets tight around 7 pm.'},
+  {name:'Meera J.',stars:5,when:'3 months ago',text:'The mobility classes fixed my back. Worth every rupee.'}
+ ],
+ faq:[
+  ['What are the fees?','Plans start at {from} a month on the yearly plan, or {monthly} paid month to month. There is no joining fee.'],
+  ['Can I try before I join?','Yes. Your first {trial} days are free, including a session with a coach. Fill in the form below and we will set it up.'],
+  ['What are the timings?','{hoursText}. Batches run through the day; see the timetable above.'],
+  ['How does cancellation work?','Monthly plans can be stopped any time before the next payment. Quarterly and yearly plans can be frozen, and unused months are refunded within 7 days of joining.'],
+  ["Is there a women's batch?","Yes. A women-only batch runs from 11 am to 1 pm on weekdays, led by a woman coach."]
+ ],
+ // Staff view demo: sample members only
+ payments:[
+  {name:'Ishaan Verma',plan:'Quarterly',amount:6499,ref:'UPI 4821',when:'Today, 9:12 am',paid:false},
+  {name:'Ananya Gupta',plan:'Monthly',amount:2499,ref:'UPI 7730',when:'Today, 8:40 am',paid:false},
+  {name:'Karan Shah',plan:'Yearly',amount:19999,ref:'UPI 1056',when:'Yesterday',paid:false},
+  {name:'Tanvi Joshi',plan:'Monthly',amount:2499,ref:'UPI 3394',when:'Yesterday',paid:true}
+ ]
+};
+/* ═════════ end of config ═════════ */
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>config.currency+Math.round(n).toLocaleString('en-IN');
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const todayIdx=(new Date().getDay()+6)%7;
+const t12=hm=>{let [h,m]=hm.split(':').map(Number);const ap=h>=12&&h<24?'pm':'am';h=h%12||12;return m?`${h}:${String(m).padStart(2,'0')} ${ap}`:`${h} ${ap}`};
+const waLink=msg=>`https://wa.me/${config.whatsapp}?text=${encodeURIComponent(msg)}`;
+
+/* ───────── Brand text from config ───────── */
+document.title=config.name;
+$$('[data-c]').forEach(el=>el.textContent=config[el.dataset.c]);
+$('#s0 h1').style.fontSize=`clamp(64px,${Math.min(21,124/config.name.length)}vw,380px)`;
+$('#wa').href=waLink(config.waMessage);
+$('#yr').textContent=new Date().getFullYear();
+
+/* ═════════ FILM: scroll-through video ═════════ */
+const N=167, src=i=>`f/${String(i).padStart(3,'0')}.webp`;
+const cv=$('#cv'), cx=cv.getContext('2d',{alpha:false});
+const film=$('#film'), stage=$('#stage'), ld=$('#ld'), prog=$('#prog'), hint=$('#hint'), grain=$('#grain'), top=$('#bar-top');
+const imgs=new Array(N), have=new Uint8Array(N);
+
+// Scene windows on the film's 0..1 progress: [start, fullyIn, startOut, end]
+const scenes=[[s0,[-1,-1,.07,.15]],[s1,[.17,.23,.31,.37]],[s2,[.40,.46,.53,.59]],[s3,[.62,.68,.75,.81]],[s4,[.84,.90,1.5,2]]]
+ .map(([el,w])=>({el,w,lines:[...el.querySelectorAll('.l>span')]}));
+const ease=t=>1-Math.pow(1-t,4), easeIn=t=>t*t*t;
+
+// Frames load coarse-to-fine (every 8th, then 4th, 2nd, all). The page opens once every
+// 4th frame is in, so phones start fast; the rest fill in while the visitor reads.
+const order=[], seen=new Uint8Array(N);
+for(const st of [8,4,2,1])for(let i=0;i<N;i+=st)if(!seen[i]){seen[i]=1;order.push(i)}
+if(!seen[N-1])order.splice(1,0,N-1);
+const gate=order.filter((_,k)=>k<Math.ceil(N/4)+2).length;
+let loaded=0;
+function load(i){return new Promise(r=>{const im=new Image();im.decoding='async';im.onload=async()=>{try{await im.decode()}catch(e){}imgs[i]=im;have[i]=1;done()};im.onerror=done;im.src=src(i);
+ function done(){loaded++;ld.style.setProperty('--p',Math.min(1,loaded/gate));if(loaded===gate)open();last=-1;wake();r()}})}
+function open(){document.body.classList.remove('wait');setTimeout(()=>ld.classList.add('out'),250)}
+(async()=>{const q=order.slice();await load(q.shift());size();
+ await Promise.all(Array.from({length:6},async()=>{while(q.length)await load(q.shift())}))})();
+
+// Canvas sizing (cover). Only resizes when the stage really changes, so the phone
+// address bar showing or hiding never clears the canvas.
+let cw=0,ch=0;
+function size(){const dpr=Math.min(devicePixelRatio||1,2),w=Math.round(stage.clientWidth*dpr),h=Math.round(stage.clientHeight*dpr);
+ if(w===cw&&h===ch)return;cw=cv.width=w;ch=cv.height=h;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';last=-1}
+function blit(im,a){
+ const iw=im.naturalWidth,ih=im.naturalHeight,s=Math.max(cw/iw,ch/ih)*1.04,dw=iw*s,dh=ih*s;
+ cx.globalAlpha=a;cx.drawImage(im,(cw-dw)/2,(ch-dh)/2,dw,dh);
+}
+// Draw a fractional frame, blending the nearest loaded neighbours for sub-frame smoothness
+let last=-1;
+function draw(f){
+ if(Math.abs(f-last)<.002)return;
+ let a=Math.floor(f),b=Math.min(N-1,a+1);
+ while(a>0&&!have[a])a--; while(b<N-1&&!have[b])b++;
+ if(!have[a])return; last=f;
+ blit(imgs[a],1);
+ const t=b>a?(f-a)/(b-a):0;
+ if(t>.01&&have[b])blit(imgs[b],t);
+ cx.globalAlpha=1;
+}
+
+// Scroll → progress. Measured against the stage (small viewport) not innerHeight,
+// so progress doesn't jump when the phone address bar moves.
+let target=0,cur=0;
+function measure(){const len=film.offsetHeight-stage.clientHeight;target=clamp(-film.getBoundingClientRect().top/len);
+ top.classList.toggle('solid',film.getBoundingClientRect().bottom<80);wake()}
+addEventListener('scroll',measure,{passive:true});
+addEventListener('resize',()=>{size();measure()});
+
+const blurMax=()=>reduce?0:innerWidth<700?7:14;
+function scene(s,p){
+ const [a,b,c,d]=s.w, inn=a<0?1:clamp((p-a)/(b-a)), out=clamp((p-c)/(d-c)), on=inn>0&&out<1;
+ if(s.on!==on){s.el.style.visibility=on?'visible':'hidden';s.on=on}
+ if(!on)return;
+ s.lines.forEach((ln,i)=>{const k=ease(clamp(inn*1.35-i*.14));ln.style.transform=`translate3d(0,${(1-k)*110}%,0)`});
+ const e=easeIn(out), bl=e*blurMax();
+ s.el.style.opacity=1-e;
+ s.el.style.filter=bl>.1?`blur(${bl}px)`:'none';
+ s.el.style.transform=`translate3d(0,${-e*6}vh,0) scale(${1+e*.04})`;
+}
+
+// One rAF loop that sleeps when the film has settled or is off screen.
+// Smoothing is time-based, so 60 Hz and 120 Hz phones feel identical.
+let raf=0,prev=0;
+function wake(){if(!raf)raf=requestAnimationFrame(tick)}
+function tick(now){
+ const dt=prev?Math.min(64,now-prev):16.7; prev=now;
+ cur=reduce?target:cur+(target-cur)*(1-Math.pow(1-.085,dt/16.7));
+ if(Math.abs(target-cur)<.00005)cur=target;
+ const visible=film.getBoundingClientRect().bottom>0;
+ if(visible){draw(cur*(N-1));scenes.forEach(s=>scene(s,cur));prog.style.transform=`scaleX(${cur})`;
+  hint.style.opacity=clamp(1-cur*25);top.style.setProperty('--wm',clamp((cur-.12)*20))}
+ grain.classList.toggle('rest',!visible);
+ if(cur!==target||(visible&&last<0)){raf=requestAnimationFrame(tick)}else{raf=0;prev=0}
+}
+measure();wake();
+
+/* ═════════ Reveal on scroll and lazy images ═════════ */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.2,rootMargin:'0px 0px -5% 0px'});
+$$('.rv').forEach(el=>io.observe(el));
+const lazy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const im=e.target;im.onload=()=>im.classList.add('ok');im.src=im.dataset.src;lazy.unobserve(im)}}),{rootMargin:'400px 0px'});
+const watchLazy=root=>root.querySelectorAll('img[data-src]').forEach(im=>lazy.observe(im));
+
+// WhatsApp bubble steps aside over the join form and footer, which have their own contact actions
+const waEl=$('#wa'), waHide=new Set();
+const waIO=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?waHide.add(e.target):waHide.delete(e.target));waEl.classList.toggle('away',waHide.size>0)});
+[$('#join'),$('.foot')].forEach(el=>waIO.observe(el));
+
+/* ═════════ Menu, links and smooth anchors ═════════ */
+const links=[['Plans','#plans'],['Timetable','#timetable'],['Coaches','#trainers'],['Results','#results'],['Gallery','#gallery'],['Reviews','#reviews'],['Visit','#visit'],['FAQ','#faq'],['Join','#join']];
+$('#menuList').innerHTML=links.map(([t,h])=>`<li><a href="${h}">${t}</a></li>`).join('');
+$('#footNav').innerHTML=links.map(([t,h])=>`<a href="${h}">${t}</a>`).join('')+`<a href="#staff">Staff demo</a>`;
+const menu=$('#menu');
+$('#menuOpen').onclick=()=>menu.showModal();
+$('#menuClose').onclick=()=>menu.close();
+document.addEventListener('click',ev=>{
+ const a=ev.target.closest('a[href^="#"]');if(!a)return;
+ const h=a.getAttribute('href');if(h==='#')return;ev.preventDefault();
+ if(menu.open)menu.close();
+ if(h==='#top')return scrollTo({top:0,behavior:reduce?'auto':'smooth'});
+ $(h)?.scrollIntoView({behavior:reduce?'auto':'smooth'});
+});
+
+/* ═════════ Plans ═════════ */
+const base=config.plans[0].price/config.plans[0].months;
+let view=1; // months shown per price: 1, 3 or 12
+const PER={1:'month',3:'quarter',12:'year'};
+function renderPlans(){
+ $('#planList').innerHTML=config.plans.map(p=>{
+  const per=p.price/p.months, shown=per*view, saved=(base-per)*view, pct=Math.round((1-per/base)*100);
+  return `<article class="plan${p.popular?' pop':''} rv in">
+   <div class="top"><h3>${esc(p.name)}</h3>${p.popular?'<span class="tag g">Most popular</span>':''}</div>
+   <div><p class="price">${money(shown)}<small>/ ${PER[view]||view+' months'}</small></p>
+   <p class="note" style="margin-top:12px">Billed ${money(p.price)} ${p.months===1?'every month':p.months===12?'once a year':`every ${p.months} months`}</p>
+   <p class="save${pct>0?'':' base'}">${pct>0?`Save ${money(saved)} a ${PER[view]} vs monthly (${pct}%)`:'Standard monthly rate'}</p></div>
+   <ul>${p.perks.map(k=>`<li>${esc(k)}</li>`).join('')}</ul>
+   <button class="btn${p.popular?' gold':''}" type="button" data-pick="${esc(p.id)}">Join this plan</button>
+  </article>`}).join('');
+}
+renderPlans();
+$$('.seg [data-view]').forEach(b=>b.onclick=()=>{view=+b.dataset.view;$$('.seg [data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderPlans()});
+function pickPlan(id){$('#fPlan').value=id;$('#join').scrollIntoView({behavior:reduce?'auto':'smooth'});setTimeout(()=>$('#fName').focus({preventScroll:true}),reduce?0:900)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)pickPlan(b.dataset.pick)});
+
+/* ═════════ Find my plan ═════════ */
+const quiz=[
+ {k:'goal',q:'What is your goal?',o:config.goals},
+ {k:'days',q:'How many days a week can you train?',o:['1 to 2','3 to 4','5 or more']},
+ {k:'budget',q:'How do you prefer to pay?',o:['Small monthly payments','A middle ground','One payment, lowest price']}
+];
+const ans={};
+$('#quiz').innerHTML=quiz.map(x=>`<fieldset><legend>${x.q}</legend><div class="chips">${x.o.map((o,i)=>`<button type="button" data-q="${x.k}" data-i="${i}" aria-pressed="false">${esc(o)}</button>`).join('')}</div></fieldset>`).join('');
+$('#quiz').addEventListener('click',e=>{
+ const b=e.target.closest('[data-q]');if(!b)return;
+ ans[b.dataset.q]=+b.dataset.i;
+ b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ if(Object.keys(ans).length<3)return;
+ const score=ans.days+ans.budget; // 0..4
+ const p=config.plans[score<=1?0:score<=2?1:2]||config.plans[0];
+ const pay=['paying in small monthly amounts','a middle ground on payments','paying once for the lowest price'][ans.budget];
+ const why=`Suits training ${quiz[1].o[ans.days]} days a week and ${pay}. Your coach plans it around one goal: ${config.goals[ans.goal].toLowerCase()}.`;
+ $('#rec').innerHTML=`<p><b>${esc(p.name)}, ${money(p.price/p.months)} a month</b>${esc(why)}</p><button class="btn gold" type="button" data-pick="${esc(p.id)}">Join this plan</button>`;
+ $('#rec').classList.add('on');
+});
+
+/* ═════════ Timetable ═════════ */
+let day=todayIdx;
+$('#days').innerHTML=DAYS.map((d,i)=>`<button type="button" role="tab" data-d="${i}" aria-selected="${i===day}">${d}${i===todayIdx?'<small>Today</small>':''}</button>`).join('');
+function renderDay(){
+ const list=config.classes.map((c,i)=>({...c,i})).filter(c=>c.days.split(' ').includes(DAYS[day])).sort((a,b)=>a.time.localeCompare(b.time));
+ $('#slots').innerHTML=list.length?list.map((c,k)=>{
+  const left=Math.max(0,c.cap-c.booked-((day+c.i)%3)), f=1-left/c.cap;
+  const cls=left===0?'full':left<=3?'low':'';
+  return `<li class="slot" style="animation-delay:${k*50}ms"><time>${t12(c.time)}</time><div><h3>${esc(c.name)}</h3><p class="who">${esc(c.trainer)}</p></div>
+   <p class="spots ${cls}"><i style="--f:${f}"></i>${left===0?'Full':`${left} spots left`}</p></li>`}).join('')
+  :'<li class="slot"><p class="who" style="grid-column:1/-1">No batches this day.</p></li>';
+}
+renderDay();
+$('#days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;day=+b.dataset.d;$$('#days button').forEach(x=>x.setAttribute('aria-selected',x===b));renderDay()});
+
+/* ═════════ Trainers ═════════ */
+$('#coachRail').innerHTML=config.trainers.map(t=>`<article class="coach"><div class="ph"><b>${esc(t.name.split(' ').map(w=>w[0]).join(''))}</b><span>Photo placeholder</span></div>
+ <h3>${esc(t.name)}</h3><p>${esc(t.focus)}</p><p class="yrs">${t.years} years coaching</p></article>`).join('');
+
+// Arrow buttons for every swipe rail
+$$('.arrows[data-for]').forEach(ar=>{const rail=$('#'+ar.dataset.for);const [p,n]=ar.querySelectorAll('button');
+ const step=d=>rail.scrollBy({left:d*(rail.firstElementChild.offsetWidth+14),behavior:reduce?'auto':'smooth'});p.onclick=()=>step(-1);n.onclick=()=>step(1)});
+
+/* ═════════ Transformation slider ═════════ */
+const ba=$('#ba'), range=$('#baRange'), tf=config.transformation;
+ba.style.setProperty('--pos',tf.focus);
+ba.querySelectorAll('img').forEach(im=>im.dataset.src=tf.image);
+$('#tfStats').innerHTML=tf.stats.map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+const setX=v=>{v=clamp(v,0,100);ba.style.setProperty('--x',v+'%');range.value=v};
+let drag=false;
+const fromEv=e=>{const r=ba.getBoundingClientRect();setX((e.clientX-r.left)/r.width*100)};
+ba.addEventListener('pointerdown',e=>{drag=true;ba.setPointerCapture(e.pointerId);fromEv(e)});
+ba.addEventListener('pointermove',e=>drag&&fromEv(e));
+ba.addEventListener('pointerup',()=>drag=false);
+ba.addEventListener('pointercancel',()=>drag=false);
+range.addEventListener('input',()=>setX(+range.value));
+watchLazy(ba);
+
+/* ═════════ Gallery and full-screen viewer ═════════ */
+$('#grid').innerHTML=config.gallery.map(([s,a],i)=>`<button type="button" data-g="${i}" aria-label="Open photo: ${esc(a)}"><img data-src="${esc(s)}" alt="${esc(a)}" loading="lazy"></button>`).join('');
+watchLazy($('#grid'));
+const viewer=$('#viewer'), vt=$('#vtrack');
+vt.innerHTML=config.gallery.map(([s,a])=>`<figure><img src="" data-v="${esc(s)}" alt="${esc(a)}"><figcaption>${esc(a)}</figcaption></figure>`).join('');
+const vIdx=()=>Math.round(vt.scrollLeft/vt.clientWidth);
+const vGo=i=>vt.scrollTo({left:clamp(i,0,config.gallery.length-1)*vt.clientWidth,behavior:reduce?'auto':'smooth'});
+vt.addEventListener('scroll',()=>{$('#vcount').textContent=`${vIdx()+1} / ${config.gallery.length}`},{passive:true});
+$('#grid').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;
+ vt.querySelectorAll('img[data-v]').forEach(im=>{im.src=im.dataset.v;im.removeAttribute('data-v')});
+ viewer.showModal();vt.scrollLeft=+b.dataset.g*vt.clientWidth;$('#vcount').textContent=`${+b.dataset.g+1} / ${config.gallery.length}`});
+$('#vclose').onclick=()=>viewer.close();
+$('#vprev').onclick=()=>vGo(vIdx()-1);
+$('#vnext').onclick=()=>vGo(vIdx()+1);
+viewer.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')vGo(vIdx()-1);if(e.key==='ArrowRight')vGo(vIdx()+1)});
+
+/* ═════════ Reviews ═════════ */
+const R=config.rating, stars=n=>'★'.repeat(n)+'☆'.repeat(5-n);
+$('#rate').innerHTML=`<div class="score"><b>${R.avg.toFixed(1)}</b><div><p class="stars" aria-label="${R.avg} out of 5">${stars(Math.round(R.avg))}</p><p class="note">Sample rating from ${R.count} reviews</p></div></div>
+ <div class="dist">${R.split.map((p,i)=>`<div><span>${5-i}</span><i style="--w:${p}%"></i><span>${p}%</span></div>`).join('')}</div>`;
+$('#revRail').innerHTML=config.reviews.map(r=>`<article class="rev"><p class="stars" aria-label="${r.stars} out of 5">${stars(r.stars)}</p><q>${esc(r.text)}</q>
+ <footer><span><b>${esc(r.name)}</b> · ${esc(r.when)}</span><span class="tag">Sample</span></footer></article>`).join('');
+
+/* ═════════ Location and opening hours ═════════ */
+$('#addr').innerHTML=config.address.map(esc).join('<br>');
+$('#dir').href=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(config.mapsQuery)}`;
+$('#call').href=`tel:${config.phone.replace(/\s/g,'')}`;$('#call').textContent=`Call ${config.phone}`;
+$('#hours').innerHTML=config.hours.map((h,i)=>`<tr class="${i===todayIdx?'today':''}"><td>${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]}</td><td>${h?`${t12(h[0])} to ${t12(h[1])}`:'Closed'}</td></tr>`).join('');
+watchLazy($('#visit'));
+function openNow(){
+ const d=new Date(), m=d.getHours()*60+d.getMinutes(), mins=hm=>{const [h,mm]=hm.split(':').map(Number);return h*60+mm};
+ const h=config.hours[todayIdx], el=$('#openNow');
+ if(h&&m>=mins(h[0])&&m<mins(h[1])){el.className='open yes';el.textContent=`Open now, until ${t12(h[1])}`;return}
+ for(let k=0;k<8;k++){const i=(todayIdx+k)%7,x=config.hours[i];if(!x)continue;
+  if(k===0&&m>=mins(x[0]))continue;
+  el.className='open';el.textContent=`Closed now, opens ${k===0?'today':k===1?'tomorrow':['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]} at ${t12(x[0])}`;return}
+}
+openNow();setInterval(openNow,60000);
+
+/* ═════════ FAQ ═════════ */
+const yr=config.plans[config.plans.length-1];
+const tok={from:money(yr.price/yr.months),monthly:money(base),trial:config.trialDays,
+ hoursText:`Weekdays ${t12(config.hours[0][0])} to ${t12(config.hours[0][1])}`+(config.hours[6]?`, Sunday ${t12(config.hours[6][0])} to ${t12(config.hours[6][1])}`:', closed Sunday')};
+$('#faqList').innerHTML=config.faq.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a.replace(/\{(\w+)\}/g,(_,k)=>tok[k]))}</p></details>`).join('');
+
+/* ═════════ Join form ═════════ */
+$('#joinLead').textContent=`Leave your number and the team will call within a day to book your free ${config.trialDays}-day trial.`;
+const opt=(arr,ph)=>`<option value="">${ph}</option>`+arr.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');
+$('#fPlan').innerHTML=opt(config.plans.map(p=>[p.id,`${p.name}, ${money(p.price)}`]),'Choose a plan');
+$('#fGoal').innerHTML=opt(config.goals.map(g=>[g,g]),'Choose a goal');
+$('#fBatch').innerHTML=opt(config.batches.map(b=>[b,b]),'Choose a batch');
+const form=$('#form');
+const rules={
+ name:[v=>/^[\p{L} .'-]{2,}$/u.test(v.trim()),'Please enter your name.'],
+ phone:[v=>/^[6-9]\d{9}$/.test(v.replace(/\D/g,'').replace(/^(91|0)(?=\d{10}$)/,'')),'Please enter a 10-digit mobile number.'],
+ plan:[v=>!!v,'Please choose a plan.'],goal:[v=>!!v,'Please choose a goal.'],batch:[v=>!!v,'Please choose a batch.']
+};
+const errId={name:'eName',phone:'ePhone',plan:'ePlan',goal:'eGoal',batch:'eBatch'};
+function check(k){const el=form.elements[k],ok=rules[k][0](el.value);el.setAttribute('aria-invalid',!ok);el.setAttribute('aria-describedby',errId[k]);$('#'+errId[k]).textContent=ok?'':rules[k][1];return ok}
+Object.keys(rules).forEach(k=>form.elements[k].addEventListener('blur',()=>form.elements[k].value&&check(k)));
+form.addEventListener('submit',e=>{
+ e.preventDefault();
+ const bad=Object.keys(rules).filter(k=>!check(k));
+ if(bad.length)return form.elements[bad[0]].focus();
+ const v=Object.fromEntries(new FormData(form)), plan=config.plans.find(p=>p.id===v.plan), first=v.name.trim().split(' ')[0];
+ $('#doneTitle').textContent=`Thank you, ${first}.`;
+ $('#doneText').textContent=`We have your request for the ${plan.name} plan, preferred batch: ${v.batch}. Someone from ${config.name} will call you on ${v.phone.trim()} within a day.`;
+ $('#doneWa').href=waLink(`Hi ${config.name}, I'm ${v.name.trim()}. I'd like to join the ${plan.name} plan (${v.batch}). Goal: ${v.goal}. Phone: ${v.phone.trim()}.`);
+ form.hidden=true;$('#done').classList.add('on');$('#done').focus();
+});
+$('#again').onclick=()=>{form.reset();$$('#form [aria-invalid]').forEach(x=>x.removeAttribute('aria-invalid'));form.hidden=false;$('#done').classList.remove('on');$('#fName').focus()};
+
+/* ═════════ Staff view demo ═════════ */
+const pays=config.payments.map(p=>({...p}));
+function renderPay(){
+ const pend=pays.filter(p=>!p.paid), got=pays.filter(p=>p.paid), sum=a=>money(a.reduce((s,p)=>s+p.amount,0));
+ $('#kpis').innerHTML=[['Pending',sum(pend)],['Received',sum(got)],['Slips waiting',pend.length],['Members paid',got.length]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+ $('#pay').innerHTML=pays.map((p,i)=>`<li>
+  <div class="slip" aria-hidden="true">${p.img?`<img src="${p.img}" alt="">`:`<span>UPI</span><b>${money(p.amount)}</b><span>${esc(p.ref)}</span>`}</div>
+  <p class="who">${esc(p.name)}</p><p class="meta">${esc(p.plan)} · ${money(p.amount)} · ${esc(p.when)}</p>
+  <div class="row">${p.paid?`<span class="st paid">Paid${p.at?' at '+p.at:''}</span>`:`<span class="st">Slip received, pending</span><button class="mark" type="button" data-pay="${i}">Mark received</button>`}</div>
+ </li>`).join('');
+}
+renderPay();
+$('#pay').addEventListener('click',e=>{const b=e.target.closest('[data-pay]');if(!b)return;const p=pays[+b.dataset.pay];p.paid=true;p.at=new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});renderPay()});
+$('#slipIn').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;
+ const p=config.plans[1]||config.plans[0];
+ pays.unshift({name:'New member (your upload)',plan:p.name,amount:p.price,ref:'Uploaded',when:'Just now',paid:false,img:URL.createObjectURL(f)});
+ e.target.value='';renderPay()});
+}
+</script>
+</body>
+</html>
