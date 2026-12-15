@@ -484,7 +484,7 @@ form .btn{width:100%;min-height:56px;font-size:16px;margin-top:6px}
 <!-- ───────── Location ───────── -->
 <section class="blk" id="visit">
  <div class="wrap loc">
-  <img data-src="f/000.webp" alt="The gym entrance at dusk" loading="lazy" id="locImg">
+  <img data-src="img/000.webp" alt="The gym entrance at dusk" loading="lazy" id="locImg">
   <div>
    <h2 class="t rv" style="margin-bottom:28px">Find <em>us.</em></h2>
    <address id="addr"></address>
@@ -604,8 +604,8 @@ const config={
   {time:'19:30',name:'Boxing fitness',trainer:'Vikram Singh',days:'Mon Wed Sat',cap:16,booked:14},
   {time:'20:30',name:'Late strength',trainer:'Rohan Desai',days:'Tue Thu',cap:12,booked:6}
  ],
- transformation:{image:'f/160.webp',focus:'18% 50%',stats:[['Weeks','12'],['Sessions','46'],['Body fat','-6%']]},
- gallery:[['f/000.webp','Entrance at dusk'],['f/045.webp','Front doors'],['f/062.webp','Reception'],['f/080.webp','Main floor'],['f/095.webp','Cardio deck'],['f/110.webp','Free weights'],['f/135.webp','Strength floor'],['f/160.webp','Sled track']],
+ transformation:{image:'img/160.webp',focus:'18% 50%',stats:[['Weeks','12'],['Sessions','46'],['Body fat','-6%']]},
+ gallery:[['img/000.webp','Entrance at dusk'],['img/045.webp','Front doors'],['img/062.webp','Reception'],['img/080.webp','Main floor'],['img/095.webp','Cardio deck'],['img/110.webp','Free weights'],['img/135.webp','Strength floor'],['img/160.webp','Sled track']],
  rating:{avg:4.8,count:212,split:[86,9,3,1,1]},  // split = % for 5,4,3,2,1 stars
  reviews:[
   {name:'Priya S.',stars:5,when:'2 weeks ago',text:'Calm, spotless and never crowded in the morning batch. The coaches actually remember your numbers.'},
@@ -649,7 +649,7 @@ $('#wa').href=waLink(config.waMessage);
 $('#yr').textContent=new Date().getFullYear();
 
 /* ═════════ FILM: scroll-through video ═════════ */
-const N=167, src=i=>`f/${String(i).padStart(3,'0')}.webp`;
+const N=142, src=i=>`f/${String(i).padStart(3,'0')}.jpg`;
 const cv=$('#cv'), cx=cv.getContext('2d',{alpha:false});
 const film=$('#film'), stage=$('#stage'), ld=$('#ld'), prog=$('#prog'), hint=$('#hint'), grain=$('#grain'), top=$('#bar-top');
 const imgs=new Array(N), have=new Uint8Array(N);
